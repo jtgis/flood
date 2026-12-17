@@ -262,6 +262,12 @@ const FloodData = (function () {
     // them. Where a station has FEWS and WSC readings at the same times, the
     // typical difference between the two is the datum offset; it is added to
     // every WSC reading so both sources share the thresholds' datum.
+    //
+    // Checked Dec 2026: for all 11 WSC-linked stations, WSC daily means from
+    // the 2018 flood (2014 at Apohaqui) reach GeoNB's record levels, so the
+    // datums currently agree and the offset should come out near zero. This
+    // guards against a gauge being re-levelled. FEWS only publishes during
+    // the spring flood season, so off-season there is nothing to compare.
 
     const MATCH_TOLERANCE_MS = 10 * 60000;  // readings this close count as "the same time"
     const MIN_MATCHES = 3;

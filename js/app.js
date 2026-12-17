@@ -202,12 +202,14 @@
             return 'This station has no observed readings. The level and alert shown are the FEWS-NB forecast for the nearest time, not a measurement.';
         }
         if (station.dataSource !== 'wsc') return '';
-        if (station.wscDatum === 'checked') {
-            const offset = FloodUtils.round(station.wscOffset, 2);
+        // A datum shift is only worth mentioning if one was actually applied
+        // (see calibrateWSC in data.js; so far WSC and GeoNB agree everywhere)
+        const offset = FloodUtils.round(station.wscOffset || 0, 2);
+        if (station.wscDatum === 'checked' && Math.abs(offset) >= 0.02) {
             const sign = offset > 0 ? '+' : '';
             return `Provincial readings are out of date, so this is the federal WSC gauge, adjusted by ${sign}${offset} m to match the provincial thresholds.`;
         }
-        return 'Provincial readings are out of date, so this is the federal WSC gauge. Its datum could not be checked against the provincial thresholds, so treat the alert level with caution.';
+        return 'Provincial readings are out of date, so this is the federal Water Survey of Canada gauge.';
     }
 
     // -- Panel close --
