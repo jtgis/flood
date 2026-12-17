@@ -13,8 +13,9 @@ const FloodMap = (function () {
     const overlayLayers = {};
     let showNoData = false;
 
-    const NB_CENTER = [46.7, -66.2];
-    const NB_BOUNDS = [[44.0, -69.5], [48.5, -62.0]];
+    // Starting view: the same centre and zoom as nbmap (jtgis/nbmap)
+    const NB_CENTER = [46.5, -66.5];
+    const NB_ZOOM = 8;
 
     /* marker diameter in px per alert level */
     const MARKER_SIZES = {
@@ -70,14 +71,11 @@ const FloodMap = (function () {
     function init() {
         map = L.map('map', {
             center: NB_CENTER,
-            zoom: 7,
+            zoom: NB_ZOOM,
             minZoom: 5,
             maxZoom: 18,
             zoomControl: false   // we use custom buttons
         });
-
-        // Fit to NB bounds (same as nbfiremap's fitProvinceToView)
-        map.fitBounds(NB_BOUNDS);
 
         // NB province outline
         map.createPane('nbBoundaryPane').style.zIndex = 405;
@@ -401,7 +399,7 @@ const FloodMap = (function () {
     }
 
     function resetView() {
-        if (map) map.flyToBounds(NB_BOUNDS, { duration: 0.6 });
+        if (map) map.flyTo(NB_CENTER, NB_ZOOM, { duration: 0.6 });
     }
 
     function zoomIn() { if (map) map.zoomIn(); }
