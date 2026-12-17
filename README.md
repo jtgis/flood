@@ -45,6 +45,7 @@ A static page on GitHub Pages with no server and no build step. When the page op
 
 ```
 ├── index.html          # page markup
+├── favicon.svg         # tab icon (matches the nbapps.ca logo)
 ├── css/style.css       # the whole theme (shared nbapps.ca look)
 └── js/
     ├── utils.js        # shared helpers
