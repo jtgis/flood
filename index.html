@@ -135,7 +135,7 @@
         <div class="sp-meta">
             <div class="sp-meta-item">
                 <span class="sp-meta-val" id="panel-current-level">&mdash;</span>
-                <span class="sp-meta-lbl">Level (m)</span>
+                <span class="sp-meta-lbl" id="panel-level-label">Level (m)</span>
             </div>
             <div class="sp-meta-item">
                 <span class="sp-meta-val" id="panel-trend">&mdash;</span>
@@ -143,9 +143,10 @@
             </div>
             <div class="sp-meta-item">
                 <span class="sp-meta-val" id="panel-issued">&mdash;</span>
-                <span class="sp-meta-lbl">Last Reading</span>
+                <span class="sp-meta-lbl" id="panel-time-label">Last Reading</span>
             </div>
         </div>
+        <p id="panel-source-note" class="sp-note" hidden></p>
         <div class="sp-footer">
             <div class="sp-thresholds">
                 <span class="sp-th" data-level="normal">Normal</span>
@@ -206,12 +207,12 @@
     </div>
 
     <!-- Splash / Disclaimer screen -->
-    <div id="splash-screen" class="splash-overlay">
+    <div id="splash-screen" class="splash-overlay" role="dialog" aria-modal="true" aria-labelledby="splash-title">
         <div class="splash-card">
             <div class="splash-icon">
                 <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2C8 7 4 10 4 14a8 8 0 0 0 16 0c0-4-4-7-8-12z"/></svg>
             </div>
-            <h1 class="splash-title">nbflood</h1>
+            <h1 class="splash-title" id="splash-title">nbfloodmap</h1>
             <p class="splash-subtitle">Real-time water level monitoring for New Brunswick</p>
 
             <div class="splash-notice">
@@ -220,7 +221,7 @@
             </div>
 
             <p class="splash-link-label">Continue to this <strong>unofficial</strong> community site:</p>
-            <button id="splash-enter" class="splash-enter-btn splash-enter-blue">Enter nbflood</button>
+            <button id="splash-enter" class="splash-enter-btn splash-enter-blue">Enter nbfloodmap</button>
 
             <div class="splash-thanks">
                 <p>Made possible by open data from:</p>
@@ -252,6 +253,7 @@
                 <ul>
                     <li>Tap a station marker or list item to view its water level chart</li>
                     <li>Charts show observed levels, forecasts, and WSC readings from 2 days ago to 2 days ahead</li>
+                    <li>Data refreshes automatically every 10 minutes while the page is open</li>
                     <li><strong>Layers</strong> button (left) toggles historical flood extents and basemaps</li>
                     <li><strong>Stations</strong> button (bottom) opens the station list</li>
                     <li>Threshold lines on charts show advisory, watch, warning, flood, and record levels</li>

@@ -92,5 +92,5 @@ const FloodAlerts = (function () {
         return LABELS[level] || 'Unknown';
     }
 
-    return { getAlertLevel, isStale, alertPriority, countAlerts, alertLabel, COLORS, THRESHOLD_LEVELS };
+    return { getAlertLevel, isStale, alertPriority, countAlerts, alertLabel, COLORS, THRESHOLD_LEVELS, STALE_HOURS };
 })();
