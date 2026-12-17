@@ -710,6 +710,10 @@ a { color: var(--c-normal); }
     margin-top: 14px;
     line-height: 1.5;
 }
+.help-more {
+    font-size: 12px;
+    margin-top: 10px;
+}
 
 /* ---------- Splash Screen ---------- */
 .splash-overlay {
