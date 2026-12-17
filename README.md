@@ -1,4 +1,4 @@
-# nbflood
+# nbfloodmap
 
 Real-time water level monitoring dashboard for New Brunswick rivers. A modern, glassmorphism-styled web app that visualises flood station data, forecasts, and historical flood extents on an interactive map.
 
@@ -10,6 +10,7 @@ Real-time water level monitoring dashboard for New Brunswick rivers. A modern, g
 
 ## Features
 
+- **Auto-refresh** — data reloads every 10 minutes while the page is open
 - **Live station markers** coloured by flood risk level (normal → advisory → watch → warning → flood)
 - **Water level charts** with observed data, FEWS-NB forecasts, and WSC real-time readings over a ±2 day window
 - **Historical flood extents** — toggle individual layers from 1973, 1976, 1987, 2008, and 2018 flood events
@@ -27,7 +28,7 @@ Real-time water level monitoring dashboard for New Brunswick rivers. A modern, g
 3. That's it — all data is fetched from public APIs at runtime
 
 ```
-nbflood/
+nbfloodmap/
 ├── index.html          # Main page
 ├── css/
 │   └── style.css       # Full glassmorphism theme

@@ -1,5 +1,5 @@
 ﻿/* ==========================================================================
-   chart.js — Original water-level chart for nbflood
+   chart.js — Original water-level chart for nbfloodmap
    ─────────────────────────────────────────────────────────────────────────
    Key design features (completely custom):
      • Zone-colored line: segment color shifts through blue → green →

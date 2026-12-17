@@ -146,15 +146,17 @@ const FloodData = (function () {
      * has a fresh reading. If neither is fresh, the alert level is 'nodata'.
      */
     function computeStationStatus(station) {
-        // 1. FEWS: the latest observed reading. If the station has no observed
-        //    readings at all, use the first forecast value instead.
-        const fewsReading = FloodUtils.lastValidReading(station.measures) ||
-            station.forecasts.find(r => r.wlvl != null) ||
-            null;
+        // 1. FEWS: the latest observed reading. A station with no observed
+        //    readings at all falls back to its forecast (see forecastNow).
+        const observed = FloodUtils.lastValidReading(station.measures);
+        const forecast = observed ? null : forecastNow(station.forecasts);
+        const fewsReading = observed || forecast;
 
-        // Note: a forecast-only station counts as fresh, because its last
-        // forecast time is in the future.
-        const fewsStale = FloodAlerts.isStale(station.measures.length > 0 ? station.measures : station.forecasts);
+        // A forecast-only station is "fresh" only if it has a forecast value
+        // close to now, not just because its last forecast is in the future.
+        const fewsStale = observed
+            ? FloodAlerts.isStale(station.measures)
+            : !forecast || Math.abs(Date.now() - forecast.dtime) > FloodAlerts.STALE_HOURS * 3600000;
 
         // 2. WSC: the latest gauge reading, if it is recent enough
         const wscReading = FloodUtils.lastValidReading(station.wscMeasures);
@@ -169,7 +171,8 @@ const FloodData = (function () {
         } else {
             reading = fewsReading;
             station.isStale = fewsStale;
-            station.dataSource = fewsStale ? 'none' : 'fews';
+            if (fewsStale) station.dataSource = 'none';
+            else station.dataSource = observed ? 'fews' : 'forecast';
         }
 
         station.currentLevel = reading ? reading.wlvl : null;
@@ -182,9 +185,25 @@ const FloodData = (function () {
             station.alertLevel = FloodAlerts.getAlertLevel(station.currentLevel, station.thresholds);
         }
 
-        station.trend = FloodUtils.computeTrend(
-            station.dataSource === 'wsc' ? station.wscMeasures : station.measures
-        );
+        let trendReadings = station.measures;
+        if (station.dataSource === 'wsc') trendReadings = station.wscMeasures;
+        if (station.dataSource === 'forecast') trendReadings = station.forecasts.filter(r => r.dtime <= Date.now());
+        station.trend = FloodUtils.computeTrend(trendReadings);
+    }
+
+    /**
+     * For a station with forecasts only: the forecast value for the time
+     * nearest to now (not the first value in the series, which may be days
+     * old or days ahead). Returns null if there are no forecast values.
+     */
+    function forecastNow(forecasts) {
+        const now = Date.now();
+        let best = null;
+        forecasts.forEach(r => {
+            if (r.wlvl == null) return;
+            if (!best || Math.abs(r.dtime - now) < Math.abs(best.dtime - now)) best = r;
+        });
+        return best;
     }
 
     // -- WSC Realtime (via EC GeoMet OGC API — CORS enabled) --
@@ -203,16 +222,18 @@ const FloodData = (function () {
     // anything older would count as stale (FloodAlerts STALE_HOURS) anyway.
     const WSC_HISTORY_HOURS = 48;
 
+    // WSC realtime data only goes back about 30 days
+    const WSC_RETENTION_DAYS = 30;
+
     /**
-     * Fetch the last WSC_HISTORY_HOURS of realtime water-level data for a
-     * single WSC station.
+     * Fetch realtime water-level readings for a single WSC station between
+     * two Dates (end may be left out to mean "now").
      * Returns an array of { dtime, wlvl } readings sorted chronologically.
      */
-    async function fetchWSCStation(stnNumber) {
-        const since = new Date(Date.now() - WSC_HISTORY_HOURS * 3600000).toISOString();
+    async function fetchWSCStation(stnNumber, start, end) {
         const params = new URLSearchParams({
             STATION_NUMBER: stnNumber,
-            datetime: `${since}/..`,            // only readings from 'since' onward
+            datetime: `${start.toISOString()}/${end ? end.toISOString() : '..'}`,
             properties: 'DATETIME,LEVEL',       // only the two fields we use...
             skipGeometry: 'true',               // ...and not the station location
             limit: '2000',
@@ -234,9 +255,84 @@ const FloodData = (function () {
         return readings;
     }
 
+    // -- WSC / FEWS datum check --
+    //
+    // WSC can report levels against a different zero (gauge datum) than the
+    // provincial thresholds, which would make WSC levels meaningless next to
+    // them. Where a station has FEWS and WSC readings at the same times, the
+    // typical difference between the two is the datum offset; it is added to
+    // every WSC reading so both sources share the thresholds' datum.
+    //
+    // Checked Dec 2026: for all 11 WSC-linked stations, WSC daily means from
+    // the 2018 flood (2014 at Apohaqui) reach GeoNB's record levels, so the
+    // datums currently agree and the offset should come out near zero. This
+    // guards against a gauge being re-levelled. FEWS only publishes during
+    // the spring flood season, so off-season there is nothing to compare.
+
+    const MATCH_TOLERANCE_MS = 10 * 60000;  // readings this close count as "the same time"
+    const MIN_MATCHES = 3;
+
+    /**
+     * Median of (FEWS level - WSC level) over readings taken at the same
+     * time, or null if there are fewer than MIN_MATCHES such pairs.
+     */
+    function datumOffset(fewsReadings, wscReadings) {
+        const fews = fewsReadings.filter(r => r.wlvl != null);
+        const diffs = [];
+        let j = 0;
+        wscReadings.forEach(w => {
+            // both lists are in time order, so walk FEWS forward alongside WSC
+            while (j < fews.length - 1 && Math.abs(fews[j + 1].dtime - w.dtime) <= Math.abs(fews[j].dtime - w.dtime)) j++;
+            if (fews[j] && Math.abs(fews[j].dtime - w.dtime) <= MATCH_TOLERANCE_MS) {
+                diffs.push(fews[j].wlvl - w.wlvl);
+            }
+        });
+        if (diffs.length < MIN_MATCHES) return null;
+        diffs.sort((a, b) => a - b);
+        const mid = Math.floor(diffs.length / 2);
+        return diffs.length % 2 ? diffs[mid] : (diffs[mid - 1] + diffs[mid]) / 2;
+    }
+
+    /**
+     * Find the WSC datum offset for a station and apply it to its WSC
+     * readings. Sets station.wscDatum to:
+     *   'checked'    - offset found (station.wscOffset, in m) and applied
+     *   'unverified' - no overlapping FEWS readings to compare against
+     * If the recent readings don't overlap (FEWS has gone stale), it fetches
+     * WSC readings from around the last FEWS reading to compare instead.
+     */
+    async function calibrateWSC(station, stnId) {
+        const lastFews = FloodUtils.lastValidReading(station.measures);
+        let offset = lastFews ? datumOffset(station.measures, station.wscMeasures) : null;
+
+        const oldestWsc = Date.now() - WSC_RETENTION_DAYS * 86400000;
+        if (offset == null && lastFews && lastFews.dtime > oldestWsc) {
+            try {
+                const older = await fetchWSCStation(
+                    stnId,
+                    new Date(lastFews.dtime.getTime() - 12 * 3600000),
+                    new Date(lastFews.dtime.getTime() + 3600000)
+                );
+                offset = datumOffset(station.measures, older);
+            } catch (err) {
+                // Leave the datum unverified
+            }
+        }
+
+        if (offset == null) {
+            station.wscDatum = 'unverified';
+            station.wscOffset = 0;
+            return;
+        }
+        station.wscDatum = 'checked';
+        station.wscOffset = offset;
+        station.wscMeasures.forEach(r => { r.wlvl += offset; });
+    }
+
     /**
      * Fetch WSC realtime data for all stations that have a WSC URL, in
-     * parallel (about 25 stations). Sets station.wscMeasures on success;
+     * parallel (about 25 stations). Sets station.wscMeasures on success,
+     * shifted onto the thresholds' datum where possible (see calibrateWSC);
      * a failed request is ignored and that station just has no WSC data.
      */
     function fetchAllWSC(stations) {
@@ -244,8 +340,11 @@ const FloodData = (function () {
             const stnId = extractWSCId(station.wscUrlEn);
             if (!stnId) return;
             try {
-                const readings = await fetchWSCStation(stnId);
-                if (readings.length > 0) station.wscMeasures = readings;
+                const since = new Date(Date.now() - WSC_HISTORY_HOURS * 3600000);
+                const readings = await fetchWSCStation(stnId, since);
+                if (readings.length === 0) return;
+                station.wscMeasures = readings;
+                await calibrateWSC(station, stnId);
             } catch (err) {
                 // Ignore: this station just won't show WSC data
             }

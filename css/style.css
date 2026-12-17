@@ -474,6 +474,15 @@ a { color: var(--c-normal); }
     color: #0f172a;
     font-variant-numeric: tabular-nums;
 }
+.sp-note {
+    margin: 0 16px 8px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: #fef3c7;
+    color: #92400e;
+    font-size: 13px;
+    line-height: 1.4;
+}
 .sp-meta-lbl {
     font-size: 13px;
     color: #94a3b8;
@@ -622,11 +631,15 @@ a { color: var(--c-normal); }
     background: rgba(0,0,0,0.45);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
-    transition: opacity var(--transition);
+    transition: opacity var(--transition), visibility 0s;   /* visible at once, so focus() works */
 }
+/* visibility (not just opacity) so a hidden modal's buttons can't be reached
+   with Tab; it switches off only after the fade-out has finished */
 .modal-overlay.hidden {
     opacity: 0;
+    visibility: hidden;
     pointer-events: none;
+    transition: opacity var(--transition), visibility 0s var(--transition);
 }
 .modal-card {
     width: min(92vw, 540px);
