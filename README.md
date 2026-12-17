@@ -2,7 +2,7 @@
 
 Real-time river water levels for New Brunswick: flood stations, forecasts and historical flood extents on one interactive map.
 
-**Live:** [flood.nbapps.ca](https://flood.nbapps.ca) · **Source:** [github.com/jtgis/flood](https://github.com/jtgis/flood) · Part of [nbapps.ca](https://nbapps.ca)
+**Live:** [flood.nbapps.ca](https://flood.nbapps.ca) · **Source:** [github.com/jtgis/nbfloodmap](https://github.com/jtgis/nbfloodmap) · Part of [nbapps.ca](https://nbapps.ca)
 
 > **Disclaimer:** This is an unofficial community project. For official flood information, always check the [GeoNB River Watch](https://geonb.snb.ca/rwm/#en).
 
